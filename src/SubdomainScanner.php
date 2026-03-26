@@ -25,6 +25,8 @@ final class SubdomainScanner
     public function scan(string $rawDomain): array
     {
         $domain = $this->normalizeAndValidateDomain($rawDomain);
+        DomainPolicy::assertNotBlockedZone($domain);
+        DomainPolicy::assertResolvableIsNotOnlyPrivate($domain, self::envBoolTrueByDefault('SUBDOMAIN_SCAN_BLOCK_PRIVATE_IP'));
 
         if (! is_executable($this->subfinderBinary)) {
             throw new \RuntimeException(
@@ -272,5 +274,18 @@ final class SubdomainScanner
         }
 
         return (bool) preg_match('/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i', $line);
+    }
+
+    private static function envBoolTrueByDefault(string $key): bool
+    {
+        $v = env($key);
+        if ($v === null) {
+            return true;
+        }
+        if (is_bool($v)) {
+            return $v;
+        }
+
+        return filter_var($v, FILTER_VALIDATE_BOOLEAN);
     }
 }

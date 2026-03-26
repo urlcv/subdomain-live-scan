@@ -36,6 +36,8 @@ Type a **root domain** (like `example.com`). Behind the scenes we use [subfinder
 
 We cap how many names we collect per go so nobody’s afternoon disappears into a mega-corp DNS rabbit hole. Anything that does not answer the poke shows up as “quiet” (could be offline, shy, or just not HTTP-friendly).
 
+**Fair use:** the host app applies per-IP rate limits and a daily cap on runs. Internal-style zones (e.g. `.local`, `.internal`) are blocked; by default, domains that resolve only to private IPs are rejected.
+
 Please only point this at things you are happy to prod.
 
 *(Server needs `subfinder` and `httpx` installed — see the package README for env knobs.)*
@@ -109,7 +111,9 @@ MD;
 
     public function rateLimitPerMinute(): int
     {
-        return 10;
+        $n = (int) env('SUBDOMAIN_SCAN_RATE_LIMIT_PER_MIN', 3);
+
+        return max(1, min($n, 30));
     }
 
     public function cacheTtlSeconds(): int
